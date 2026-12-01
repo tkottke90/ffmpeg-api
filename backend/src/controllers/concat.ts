@@ -61,6 +61,8 @@ export class ConcatController {
       await Promise.all(
         cleanup.map((path) =>
           this.fileSystem.removeFile(path).catch((err) => {
+            // The output file doesn't exist if ffmpeg failed before writing it
+            if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
             LoggerService.error(err as unknown as Error);
           })
         )
