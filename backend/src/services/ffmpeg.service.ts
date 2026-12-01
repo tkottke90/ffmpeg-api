@@ -4,6 +4,7 @@ import { basename, dirname } from 'path';
 import { BadRequestError, UnprocessableError } from '../utilities/errors.util';
 
 const OUTPUT_SAMPLE_RATE = 24000;
+const LOUDNORM = 'loudnorm=I=-16:TP=-1.5:LRA=11';
 
 @Injectable()
 export class FfmpegService {
@@ -59,8 +60,10 @@ export class FfmpegService {
   /**
    * Concatenates audio segments (in order) into a single file with
    * `gapSeconds` of silence between segments. Output is always 24kHz mono.
-   * When `normalize` is set, a single-pass loudnorm is applied to the
-   * joined result. Returns the path of the created file.
+   * When `normalize` is set, each segment is loudness-normalized before
+   * joining (so segments generated with different settings sit at the same
+   * level) and a final single-pass loudnorm is applied to the joined result.
+   * Returns the path of the created file.
    */
   async concat(
     inputs: string[],
@@ -78,13 +81,15 @@ export class FfmpegService {
       return (
         `[${i}:a]aresample=${OUTPUT_SAMPLE_RATE},` +
         'aformat=sample_fmts=fltp:channel_layouts=mono' +
+        // loudnorm upsamples internally, so resample back down afterwards
+        (normalize ? `,${LOUDNORM},aresample=${OUTPUT_SAMPLE_RATE}` : '') +
         (pad ? `,apad=pad_dur=${gapSeconds}` : '') +
         `[s${i}]`
       );
     });
 
     const joined = inputs.map((_, i) => `[s${i}]`).join('');
-    const tail = normalize ? ',loudnorm=I=-16:TP=-1.5:LRA=11' : '';
+    const tail = normalize ? `,${LOUDNORM}` : '';
     const filter =
       `${segments.join(';')};` +
       `${joined}concat=n=${inputs.length}:v=0:a=1${tail}[out]`;

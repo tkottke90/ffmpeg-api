@@ -14,7 +14,7 @@ Multipart form fields:
 | `audio` | required | Repeat once per segment; order sent = order joined |
 | `gapSeconds` | `0.7` | Silence between segments (0–30, `0` = none) |
 | `outputFormat` | `mp3` | `mp3`, `wav`, `flac`, `ogg`, `m4a` |
-| `normalize` | `true` | Single-pass `loudnorm` over the joined output |
+| `normalize` | `true` | `loudnorm` on each segment (consistent level between segments), then once over the joined output |
 
 Output is always 24 kHz mono. Errors: `400` for missing/invalid input, `422` if ffmpeg cannot decode a segment.
 

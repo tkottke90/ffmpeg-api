@@ -290,6 +290,35 @@ describe('POST /api/concat', function () {
       );
     });
 
+    it('brings segments of different loudness to a consistent level', async () => {
+      const opts = { gapSeconds: '0', outputFormat: 'wav' };
+      const off = await save(
+        await post([loud, quiet], { ...opts, normalize: 'false' }),
+        'level-off.wav'
+      );
+      const on = await save(
+        await post([loud, quiet], { ...opts, normalize: 'true' }),
+        'level-on.wav'
+      );
+
+      // loud tone is 0-1s, quiet tone is 1-3s
+      const spread = (f: string) =>
+        Math.abs(meanVolume(f, 0.1, 0.9) - meanVolume(f, 1.1, 2.9));
+
+      expect(spread(off)).to.be.greaterThan(20);
+      expect(spread(on)).to.be.lessThan(3);
+    });
+
+    it('keeps the requested gap and 24kHz output when normalizing', async () => {
+      const res = await post([loud, quiet], {
+        gapSeconds: '1',
+        outputFormat: 'wav'
+      });
+      const info = probe(await save(res, 'norm-gap.wav'));
+      expect(info.sampleRate).to.equal(24000);
+      expect(info.duration).to.be.closeTo(4.0, 0.1);
+    });
+
     it('defaults to normalizing', async () => {
       const def = await save(
         await post([quiet], { outputFormat: 'wav' }),
