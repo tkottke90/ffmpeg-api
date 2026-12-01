@@ -1,10 +1,16 @@
 import express from 'express';
+import { existsSync } from 'fs';
+import path from 'path';
 // Register DI providers explicitly. Controllers only use these as types, which
 // transpilers without emitDecoratorMetadata (tsx/esbuild) strip, skipping registration.
 import './services/ffmpeg.service';
 import './services/fileSystem.service';
 import controllers from './controllers';
 import { HttpEventMiddleware } from './middleware';
+
+// Built frontend, copied here by `bin/release.sh build-ui`. Resolves to
+// backend/public in dev (src/app.ts) and dist/public when compiled (dist/src/app.js).
+export const PUBLIC_DIR = path.resolve(__dirname, '../public');
 
 const app = express();
 
@@ -13,6 +19,20 @@ app.use(express.json());
 
 app.use(HttpEventMiddleware);
 
+// Static files go before the controllers so the UI owns `/`
+app.use(express.static(PUBLIC_DIR));
+
 controllers(app);
+
+// SPA fallback: deep links to client-side routes serve index.html.
+// API routes are matched above, so only unmatched GETs that accept HTML land here.
+app.get('*', (req, res, next) => {
+  const indexFile = path.join(PUBLIC_DIR, 'index.html');
+  if (req.accepts('html') && existsSync(indexFile)) {
+    res.sendFile(indexFile);
+  } else {
+    next();
+  }
+});
 
 export default app;

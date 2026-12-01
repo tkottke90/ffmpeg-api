@@ -15,17 +15,11 @@ TBD
 ---
 ## Release Process
 
-The current release process couldn't be simpler.  To create a release, generate a Github tag and then push it to the repository.  This needs more refinement in the future but at the very least lets me get off the ground.
+Releases are cut with the `release` skill (`.agents/skills/release/SKILL.md`, symlinked into `.claude/skills/`). Ask your agent to "release a patch/minor/major" and it will build the UI and API, bump the version, draft a changelog, and — after you confirm — push the tag and create the GitHub Release.
 
-```sh
-# Create new tag
-git tag -a <tag_name> -m <tag description>
+Pushing a `v*` tag triggers `.github/workflows/release.yaml`, which builds the frontend into `backend/public`, builds the Docker image, pushes it to the Zot registry, and attaches it to the GitHub Release as a `.tar`. Tags like `v1.2.3-dry-run-<timestamp>` run the build only.
 
-# Push tag to github
-git push --follow-tags
-```
-
-The image produced by this action
+All mechanical steps live in `bin/release.sh` (see the header for phases).
 
 ---
 ## Service Deployment
