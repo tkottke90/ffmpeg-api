@@ -16,7 +16,7 @@
 #   detect-dry-run <tag>           prints "true"/"false"
 #   verify-tag-version <tag>       fails unless the tag matches backend/package.json
 #   build-ui                       builds the frontend and copies it into backend/public
-#   docker-publish <tag>           builds the API image and pushes it to the Zot registry
+#   docker-publish <tag>           builds the API image and pushes <version> and latest to the Zot registry
 #   docker-save <tag> <outfile>    saves the image as a tarball
 #   upload-asset <tag> <file>      attaches a file to the GitHub Release (retries while it propagates)
 #
@@ -46,9 +46,17 @@ pkg_version() {
   node -p "require('./backend/package.json').version"
 }
 
-image_ref() {
+# Image references must not include a URL scheme, so tolerate REGISTRY being
+# set as https://host[:port]/ and reduce it to host[:port]
+registry_host() {
   : "${REGISTRY:?REGISTRY must be set}"
-  echo "$REGISTRY/$IMAGE_NAME:$(tag_version "$1")"
+  local host="${REGISTRY#*://}"
+  echo "${host%/}"
+}
+
+# image_ref <tag> [image-tag]  - image-tag defaults to the version from <tag>
+image_ref() {
+  echo "$(registry_host)/$IMAGE_NAME:${2:-$(tag_version "$1")}"
 }
 
 phase="${1:-}"
@@ -175,14 +183,17 @@ docker-publish)
   fi
   [ -d backend/public ] || { echo "backend/public missing - run 'build-ui' first" >&2; exit 1; }
   image=$(image_ref "$tag")
+  latest=$(image_ref "$tag" latest)
   DOCKER_BUILDKIT=1 docker build \
     --secret id=npmrc,src="$NPMRC_FILE" \
     -f backend/Dockerfile \
     -t "$image" \
+    -t "$latest" \
     --build-arg "COMMIT=$(git rev-parse HEAD)" \
     --build-arg "BRANCH=$tag" \
     .
   docker push "$image"
+  docker push "$latest"
   ;;
 
 docker-save)
