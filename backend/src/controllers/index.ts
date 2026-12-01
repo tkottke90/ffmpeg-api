@@ -7,7 +7,12 @@ import { attachControllers } from '@decorators/express';
 import { Application } from 'express';
 import { EntrypointController } from './entrypoint';
 import { ConvertController } from './convert';
+import { ConcatController } from './concat';
 
 export default function (app: Application) {
-  attachControllers(app, [EntrypointController, ConvertController]);
+  attachControllers(app, [
+    EntrypointController,
+    ConvertController,
+    ConcatController
+  ]);
 }
