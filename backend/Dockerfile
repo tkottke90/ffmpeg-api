@@ -1,16 +1,20 @@
 # syntax=docker/dockerfile:1
+# Build context is the repository root (npm workspaces share one lockfile):
+#   docker build -f backend/Dockerfile .
 FROM node:18 AS build_stage
 
 WORKDIR /usr/build/
 
-COPY package*.json ./
+COPY package.json package-lock.json ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
 
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
-    npm install
+    npm ci -w backend
 
-COPY . .
+COPY backend backend
 
-RUN npm run build
+RUN npm run build -w backend
 
 FROM node:18
 
@@ -19,11 +23,13 @@ WORKDIR /usr/app/
 RUN apt-get update && apt-get upgrade -y
 RUN apt-get install ffmpeg -y
 
-COPY --from=build_stage /usr/build/dist /usr/app
-COPY package*.json ./
+COPY --from=build_stage /usr/build/backend/dist /usr/app
+COPY package.json package-lock.json ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
 
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
-    npm ci
+    npm ci -w backend
 
 CMD [ "node", "index.js"]
 
