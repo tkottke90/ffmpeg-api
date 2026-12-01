@@ -1,4 +1,8 @@
 import express from 'express';
+// Register DI providers explicitly. Controllers only use these as types, which
+// transpilers without emitDecoratorMetadata (tsx/esbuild) strip, skipping registration.
+import './services/ffmpeg.service';
+import './services/fileSystem.service';
 import controllers from './controllers';
 import { HttpEventMiddleware } from './middleware';
 
