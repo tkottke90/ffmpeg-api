@@ -29,7 +29,11 @@ controllers(app).then(() => {
   // Only unmatched GETs that accept HTML land here.
   app.get('*', (req, res, next) => {
     const indexFile = path.join(PUBLIC_DIR, 'index.html');
-    if (req.accepts('html') && existsSync(indexFile)) {
+    if (
+      !req.path.startsWith('/api/') &&
+      req.accepts('html') &&
+      existsSync(indexFile)
+    ) {
       res.sendFile(indexFile);
     } else {
       next();

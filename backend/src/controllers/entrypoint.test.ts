@@ -19,9 +19,16 @@ describe('EntrypointController', () => {
     server.close(() => done());
   });
 
-  it('GET /v1 returns the current version', async () => {
-    const res = await fetch(`${baseUrl}/v1`);
+  it('GET /api/v1 returns the current version', async () => {
+    const res = await fetch(`${baseUrl}/api/v1`);
     expect(res.status).to.equal(200);
     expect(await res.json()).to.deep.equal({ version: `v${pkg.version}` });
+  });
+
+  it('unmatched /api routes 404 instead of serving the SPA', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/nope`, {
+      headers: { accept: 'text/html' }
+    });
+    expect(res.status).to.equal(404);
   });
 });

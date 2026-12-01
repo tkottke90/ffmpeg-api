@@ -64,7 +64,7 @@ function meanVolume(file: string, from: number, to: number) {
   return Number(match[1]);
 }
 
-describe('POST /api/concat', function () {
+describe('POST /api/v1/concat', function () {
   this.timeout(30000);
 
   let server: Server;
@@ -91,7 +91,7 @@ describe('POST /api/concat', function () {
       form.append(field, new Blob([readFileSync(f)]), 'a.wav')
     );
     Object.entries(fields).forEach(([k, v]) => form.append(k, v));
-    return fetch(`${baseUrl}/api/concat`, { method: 'POST', body: form });
+    return fetch(`${baseUrl}/api/v1/concat`, { method: 'POST', body: form });
   };
 
   const save = async (res: Response, name: string) => {
