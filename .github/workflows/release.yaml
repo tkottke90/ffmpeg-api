@@ -1,34 +1,47 @@
-name: Create and publish docker image
+name: Release
 
 on:
   push:
     tags:
-      # - v1.**
+      - 'v*'
 
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  REGISTRY: ${{ vars.ZOT_REGISTRY }}
 
 jobs:
-  build-and-push-image:
+  release:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      packages: write
+      contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Git Login
-        uses: fregante/setup-git-user@v1
+      - name: Detect dry run
+        id: dry-run
+        run: echo "dry_run=$(./bin/release.sh detect-dry-run "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
 
-      - name: Log in to the Container registry
-        uses: docker/login-action@f054a8b539a109f9f41c372932f1ae047eff08c9
+      - name: Verify tag matches package.json version
+        run: ./bin/release.sh verify-tag-version "$GITHUB_REF_NAME"
+
+      - name: Log in to Zot registry
+        if: steps.dry-run.outputs.dry_run == 'false'
+        uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ${{ vars.ZOT_REGISTRY }}
+          username: ${{ secrets.ZOT_USERNAME }}
+          password: ${{ secrets.ZOT_PASSWORD }}
 
-      - name: Build
-        run: ./deploy.sh
+      - name: Setup npmrc
+        if: steps.dry-run.outputs.dry_run == 'false'
+        run: |
+          # Written outside the checkout so it never enters the Docker build context
+          NPMRC_FILE="$RUNNER_TEMP/.npmrc"
+          echo "registry=https://${{ vars.NPM_DOMAIN }}/" > "$NPMRC_FILE"
+          echo "//${{ vars.NPM_DOMAIN }}/:_authToken=${{ secrets.NPM_TOKEN }}" >> "$NPMRC_FILE"
+          echo "NPMRC_FILE=$NPMRC_FILE" >> "$GITHUB_ENV"
+
+      - name: Build and push image
+        if: steps.dry-run.outputs.dry_run == 'false'
+        run: ./bin/release.sh publish "$GITHUB_REF_NAME"
