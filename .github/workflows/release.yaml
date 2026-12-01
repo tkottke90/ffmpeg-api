@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 env:
-  REGISTRY: ${{ vars.ZOT_REGISTRY }}
+  REGISTRY: ${{ vars.ZOT_URL }}
 
 jobs:
   release:
