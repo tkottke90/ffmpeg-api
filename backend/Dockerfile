@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build context is the repository root (npm workspaces share one lockfile):
 #   docker build -f backend/Dockerfile .
-FROM node:18 AS build_stage
+FROM node:26-slim AS build_stage
 
 WORKDIR /usr/build/
 
@@ -16,7 +16,7 @@ COPY backend backend
 
 RUN npm run build -w backend
 
-FROM node:18
+FROM node:26-slim
 
 WORKDIR /usr/app/
 
@@ -33,7 +33,7 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
 
 CMD [ "node", "index.js"]
 
-ENV PORT 3000
-ENV NODE_ENV production
+ENV PORT=3000
+ENV NODE_ENV=production
 
 EXPOSE 3000
