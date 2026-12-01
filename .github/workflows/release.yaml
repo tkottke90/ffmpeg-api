@@ -30,5 +30,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Setup npmrc
+        run: |
+          # Written outside the checkout so it never enters the Docker build context
+          NPMRC_FILE="$RUNNER_TEMP/.npmrc"
+          echo "registry=https://${{ vars.NPM_DOMAIN }}/" > "$NPMRC_FILE"
+          echo "//${{ vars.NPM_DOMAIN }}/:_authToken=${{ secrets.NPM_TOKEN }}" >> "$NPMRC_FILE"
+          echo "NPMRC_FILE=$NPMRC_FILE" >> "$GITHUB_ENV"
+
       - name: Build
         run: ./deploy.sh
