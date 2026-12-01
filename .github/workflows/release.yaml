@@ -40,7 +40,7 @@ jobs:
         if: steps.dry-run.outputs.dry_run == 'false'
         uses: docker/login-action@v3
         with:
-          registry: ${{ vars.ZOT_REGISTRY }}
+          registry: ${{ vars.ZOT_URL }}
           username: ${{ secrets.ZOT_USERNAME }}
           password: ${{ secrets.ZOT_TOKEN }}
 
