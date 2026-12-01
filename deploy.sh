@@ -8,10 +8,16 @@ if [ ! command jq ]; then
 fi
 
 # Backend
-cd backend
 API_IMAGE="ghcr.io/tkottke90/ffmpeg-api:$GITHUB_REF_NAME"
 
-docker build \
+if [ -z "$NPMRC_FILE" ] || [ ! -f "$NPMRC_FILE" ]; then
+  echo "NPMRC_FILE must point to an .npmrc with the private registry config" >&2
+  exit 1
+fi
+
+DOCKER_BUILDKIT=1 docker build \
+  --secret id=npmrc,src="$NPMRC_FILE" \
+  -f backend/Dockerfile \
   -t $API_IMAGE \
   --build-arg \"COMMIT=$(git rev-parse HEAD)\" \
   --build-arg \"BRANCH=$(git rev-parse --abbrev-ref HEAD)\"  \

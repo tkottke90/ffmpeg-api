@@ -1,0 +1,8 @@
+{
+  "name": "ffmpeg-api-workspace",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ]
+}
