@@ -3,7 +3,7 @@
 Tech: Node JS, Typescript, Express, Decorators
 
 
-## POST /api/concat
+## POST /api/v1/concat
 
 Stitches ordered audio segments into one file (stateless; the result is returned in the response).
 
@@ -19,5 +19,5 @@ Multipart form fields:
 Output is always 24 kHz mono. Errors: `400` for missing/invalid input, `422` if ffmpeg cannot decode a segment.
 
 ```sh
-curl -F audio=@intro.wav -F audio=@news.wav -F gapSeconds=0.7 localhost:5000/api/concat -o show.mp3
+curl -F audio=@intro.wav -F audio=@news.wav -F gapSeconds=0.7 localhost:5000/api/v1/concat -o show.mp3
 ```

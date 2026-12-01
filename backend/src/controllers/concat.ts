@@ -3,6 +3,7 @@ import express from 'express';
 import { Inject } from '@decorators/di';
 import { randomUUID } from 'crypto';
 import { resolve } from 'path';
+import { API_PREFIX } from './api-prefix';
 import { FfmpegService } from '../services/ffmpeg.service';
 import { UploadAudioSegments } from '../middleware/multer.middleware';
 import { BadRequestError } from '../utilities/errors.util';
@@ -38,7 +39,7 @@ function parseBoolean(value: unknown, name: string) {
   throw new BadRequestError(`${name} must be 'true' or 'false'`);
 }
 
-@Controller('/api/concat')
+@Controller(`${API_PREFIX}/concat`)
 export class ConcatController {
   constructor(
     @Inject('FfmpegService') private readonly ffmpeg: FfmpegService,

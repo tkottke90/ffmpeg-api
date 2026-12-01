@@ -24,6 +24,8 @@ RUN apt-get update && apt-get upgrade -y
 RUN apt-get install ffmpeg -y
 
 COPY --from=build_stage /usr/build/backend/dist /usr/app
+# Prebuilt frontend (run `bin/release.sh build-ui` before docker build)
+COPY backend/public /usr/app/public
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/

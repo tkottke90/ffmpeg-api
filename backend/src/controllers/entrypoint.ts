@@ -10,13 +10,14 @@ import {
 import express from 'express';
 import pgk from '../../package.json';
 import { Inject } from '@decorators/di';
+import { API_PREFIX } from './api-prefix';
 import { FfmpegService } from '../services/ffmpeg.service';
 import { MulterFile, UploadVideo } from '../middleware/multer.middleware';
 import { BadRequestError } from '../utilities/errors.util';
 import { FileSystemService } from '../services/fileSystem.service';
 import { LoggerService } from '../services';
 
-@Controller('/')
+@Controller(API_PREFIX)
 export class EntrypointController {
   constructor(
     @Inject('FfmpegService') private readonly ffmpeg: FfmpegService,
@@ -24,8 +25,8 @@ export class EntrypointController {
   ) {}
 
   @Get('/')
-  getRoot(@Response() res: express.Response) {
-    res.json({ version: pgk.version });
+  getVersion(@Response() res: express.Response) {
+    res.json({ version: `v${pgk.version}` });
   }
 
   @Post('/test-audio')

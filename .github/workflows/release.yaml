@@ -12,11 +12,16 @@ jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
       - name: Detect dry run
         id: dry-run
@@ -24,6 +29,12 @@ jobs:
 
       - name: Verify tag matches package.json version
         run: ./bin/release.sh verify-tag-version "$GITHUB_REF_NAME"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend into backend/public
+        run: ./bin/release.sh build-ui
 
       - name: Log in to Zot registry
         if: steps.dry-run.outputs.dry_run == 'false'
@@ -44,4 +55,14 @@ jobs:
 
       - name: Build and push image
         if: steps.dry-run.outputs.dry_run == 'false'
-        run: ./bin/release.sh publish "$GITHUB_REF_NAME"
+        run: ./bin/release.sh docker-publish "$GITHUB_REF_NAME"
+
+      - name: Save image tarball
+        if: steps.dry-run.outputs.dry_run == 'false'
+        run: ./bin/release.sh docker-save "$GITHUB_REF_NAME" "$RUNNER_TEMP/ffmpeg-api-$GITHUB_REF_NAME.tar"
+
+      - name: Attach tarball to GitHub Release
+        if: steps.dry-run.outputs.dry_run == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./bin/release.sh upload-asset "$GITHUB_REF_NAME" "$RUNNER_TEMP/ffmpeg-api-$GITHUB_REF_NAME.tar"

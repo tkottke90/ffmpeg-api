@@ -1,13 +1,14 @@
 import { Controller, Next, Response, Request, Post } from '@decorators/express';
 import express from 'express';
 import { Inject } from '@decorators/di';
+import { API_PREFIX } from './api-prefix';
 import { FfmpegService } from '../services/ffmpeg.service';
 import { MulterFile, UploadAudio } from '../middleware/multer.middleware';
 import { BadRequestError } from '../utilities/errors.util';
 import { FileSystemService } from '../services/fileSystem.service';
 import { LoggerService } from '../services';
 
-@Controller('/convert')
+@Controller(`${API_PREFIX}/convert`)
 export class ConvertController {
   constructor(
     @Inject('FfmpegService') private readonly ffmpeg: FfmpegService,
