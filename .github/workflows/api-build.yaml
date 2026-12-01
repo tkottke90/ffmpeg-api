@@ -3,6 +3,11 @@ name: API Build
 on:
   pull_request:
     types: [opened, reopened, synchronize]
+    paths:
+      - 'backend/**'
+      - package.json
+      - package-lock.json
+      - .github/workflows/api-build.yaml
 
 permissions:
   contents: read

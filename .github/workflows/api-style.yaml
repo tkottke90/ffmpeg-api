@@ -3,6 +3,11 @@ name: API Style
 on:
   pull_request:
     types: [opened, reopened, synchronize]
+    paths:
+      - 'backend/**'
+      - package.json
+      - package-lock.json
+      - .github/workflows/api-style.yaml
 
 permissions:
   contents: read

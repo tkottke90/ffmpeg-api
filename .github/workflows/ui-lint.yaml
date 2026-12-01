@@ -3,6 +3,11 @@ name: UI Lint
 on:
   pull_request:
     types: [opened, reopened, synchronize]
+    paths:
+      - 'frontend/**'
+      - package.json
+      - package-lock.json
+      - .github/workflows/ui-lint.yaml
 
 permissions:
   contents: read

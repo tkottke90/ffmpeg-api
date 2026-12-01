@@ -3,6 +3,11 @@ name: API Lint
 on:
   pull_request:
     types: [opened, reopened, synchronize]
+    paths:
+      - 'backend/**'
+      - package.json
+      - package-lock.json
+      - .github/workflows/api-lint.yaml
 
 permissions:
   contents: read

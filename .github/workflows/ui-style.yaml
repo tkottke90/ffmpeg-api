@@ -3,6 +3,11 @@ name: UI Style
 on:
   pull_request:
     types: [opened, reopened, synchronize]
+    paths:
+      - 'frontend/**'
+      - package.json
+      - package-lock.json
+      - .github/workflows/ui-style.yaml
 
 permissions:
   contents: read
