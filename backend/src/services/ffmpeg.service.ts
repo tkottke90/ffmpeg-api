@@ -77,7 +77,7 @@ export class FfmpegService {
       const pad = gapSeconds > 0 && i < inputs.length - 1;
       return (
         `[${i}:a]aresample=${OUTPUT_SAMPLE_RATE},` +
-        `aformat=sample_fmts=fltp:channel_layouts=mono` +
+        'aformat=sample_fmts=fltp:channel_layouts=mono' +
         (pad ? `,apad=pad_dur=${gapSeconds}` : '') +
         `[s${i}]`
       );

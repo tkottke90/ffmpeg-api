@@ -70,7 +70,7 @@ export class ConcatController {
     try {
       if (files.length === 0) {
         throw new BadRequestError(
-          "No audio segments provided. Send one or more files with the key 'audio'"
+          'No audio segments provided. Send one or more files with the key audio'
         );
       }
 

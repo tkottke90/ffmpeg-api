@@ -10,5 +10,9 @@ import { ConvertController } from './convert';
 import { ConcatController } from './concat';
 
 export default function (app: Application) {
-  attachControllers(app, [EntrypointController, ConvertController, ConcatController]);
+  attachControllers(app, [
+    EntrypointController,
+    ConvertController,
+    ConcatController
+  ]);
 }
