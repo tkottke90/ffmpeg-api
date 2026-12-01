@@ -42,7 +42,7 @@ jobs:
         with:
           registry: ${{ vars.ZOT_REGISTRY }}
           username: ${{ secrets.ZOT_USERNAME }}
-          password: ${{ secrets.ZOT_PASSWORD }}
+          password: ${{ secrets.ZOT_TOKEN }}
 
       - name: Setup npmrc
         if: steps.dry-run.outputs.dry_run == 'false'
