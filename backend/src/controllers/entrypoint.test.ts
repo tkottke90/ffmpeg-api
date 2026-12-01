@@ -1,0 +1,27 @@
+import { expect } from 'chai';
+import { Server } from 'http';
+import { AddressInfo } from 'net';
+import pkg from '../../package.json';
+import app from '../app';
+
+describe('EntrypointController', () => {
+  let server: Server;
+  let baseUrl: string;
+
+  before((done) => {
+    server = app.listen(0, '127.0.0.1', () => {
+      baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      done();
+    });
+  });
+
+  after((done) => {
+    server.close(() => done());
+  });
+
+  it('GET /v1 returns the current version', async () => {
+    const res = await fetch(`${baseUrl}/v1`);
+    expect(res.status).to.equal(200);
+    expect(await res.json()).to.deep.equal({ version: `v${pkg.version}` });
+  });
+});

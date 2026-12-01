@@ -23,9 +23,9 @@ export class EntrypointController {
     @Inject('FileSystemService') private readonly fileSystem: FileSystemService
   ) {}
 
-  @Get('/')
-  getRoot(@Response() res: express.Response) {
-    res.json({ version: pgk.version });
+  @Get('/v1')
+  getVersion(@Response() res: express.Response) {
+    res.json({ version: `v${pgk.version}` });
   }
 
   @Post('/test-audio')

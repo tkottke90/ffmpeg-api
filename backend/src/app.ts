@@ -22,17 +22,19 @@ app.use(HttpEventMiddleware);
 // Static files go before the controllers so the UI owns `/`
 app.use(express.static(PUBLIC_DIR));
 
-controllers(app);
-
-// SPA fallback: deep links to client-side routes serve index.html.
-// API routes are matched above, so only unmatched GETs that accept HTML land here.
-app.get('*', (req, res, next) => {
-  const indexFile = path.join(PUBLIC_DIR, 'index.html');
-  if (req.accepts('html') && existsSync(indexFile)) {
-    res.sendFile(indexFile);
-  } else {
-    next();
-  }
+// attachControllers registers routes asynchronously, so anything that must run
+// after them (the SPA fallback) has to wait for it to resolve.
+controllers(app).then(() => {
+  // SPA fallback: deep links to client-side routes serve index.html.
+  // Only unmatched GETs that accept HTML land here.
+  app.get('*', (req, res, next) => {
+    const indexFile = path.join(PUBLIC_DIR, 'index.html');
+    if (req.accepts('html') && existsSync(indexFile)) {
+      res.sendFile(indexFile);
+    } else {
+      next();
+    }
+  });
 });
 
 export default app;
