@@ -2,6 +2,7 @@ import { Controller, Next, Response, Request, Post } from '@decorators/express';
 import express from 'express';
 import { Inject } from '@decorators/di';
 import { randomUUID } from 'crypto';
+import { z } from 'zod';
 import { resolve } from 'path';
 import { API_PREFIX } from './api-prefix';
 import { FfmpegService } from '../services/ffmpeg.service';
@@ -19,6 +20,42 @@ const FORMATS: Record<string, string> = {
 };
 
 const MAX_GAP_SECONDS = 30;
+const MIN_BITRATE_K = 8;
+const MAX_BITRATE_K = 320;
+const LOSSLESS_FORMATS = ['wav', 'flac'];
+// libvorbis refuses higher rates at the fixed 24 kHz mono output
+const MAX_FORMAT_BITRATE_K: Record<string, number> = { ogg: 90 };
+
+// Accepts `128`, `128k` or `128kbps` (case-insensitive); normalized to `128k`
+const bitrateSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,3}(k|kbps)?$/i, 'bitrate must look like "128k"')
+  .transform((v) => parseInt(v, 10))
+  .refine((n) => n >= MIN_BITRATE_K && n <= MAX_BITRATE_K, {
+    message: `bitrate must be between ${MIN_BITRATE_K}k and ${MAX_BITRATE_K}k`
+  })
+  .transform((n) => `${n}k`)
+  .optional();
+
+function parseBitrate(value: unknown, format: string) {
+  // Empty field behaves like an omitted one
+  const result = bitrateSchema.safeParse(value === '' ? undefined : value);
+  if (!result.success) {
+    throw new BadRequestError(result.error.issues[0].message);
+  }
+
+  // Lossless formats have no bitrate to set, so the field is ignored
+  if (!result.data || LOSSLESS_FORMATS.includes(format)) return undefined;
+
+  const max = MAX_FORMAT_BITRATE_K[format];
+  if (max && parseInt(result.data, 10) > max) {
+    throw new BadRequestError(
+      `bitrate for ${format} output can be at most ${max}k`
+    );
+  }
+  return result.data;
+}
 
 function parseGap(value: unknown) {
   if (value === undefined || value === '') return 0.7;
@@ -47,7 +84,8 @@ export class ConcatController {
   ) {}
 
   // Multipart form: `audio` (repeated, ordered), optional `gapSeconds`
-  // (default 0.7), `outputFormat` (default mp3), `normalize` (default true)
+  // (default 0.7), `outputFormat` (default mp3), `normalize` (default true),
+  // `bitrate` (e.g. `128k`; lossy formats only, default encoder bitrate)
   @Post('/', [UploadAudioSegments])
   async concat(
     @Request() req: express.Request,
@@ -89,13 +127,15 @@ export class ConcatController {
         );
       }
 
+      const bitrate = parseBitrate(req.body?.bitrate, format);
+
       output = resolve('uploads', `${randomUUID()}.${format}`);
       cleanup.push(output);
 
       await this.ffmpeg.concat(
         files.map((f) => f.path),
         output,
-        { gapSeconds, normalize }
+        { gapSeconds, normalize, bitrate }
       );
 
       res.type(FORMATS[format]);

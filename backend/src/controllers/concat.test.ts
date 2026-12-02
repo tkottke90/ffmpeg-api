@@ -44,6 +44,24 @@ function probe(file: string) {
   };
 }
 
+function probeBitrate(file: string) {
+  return Number(
+    execFileSync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-show_entries',
+        'format=bit_rate',
+        '-of',
+        'csv=p=0',
+        file
+      ],
+      { encoding: 'utf8' }
+    )
+  );
+}
+
 function meanVolume(file: string, from: number, to: number) {
   const r = spawnSync(
     'ffmpeg',
@@ -176,6 +194,20 @@ describe('POST /api/v1/concat', function () {
       expect((await res.json()).message).to.match(/normalize/);
     });
 
+    for (const bitrate of ['abc', '7k', '321k', '-5k', '12.5k']) {
+      it(`returns 400 for bitrate=${bitrate}`, async () => {
+        const res = await post([loud], { bitrate });
+        expect(res.status).to.equal(400);
+        expect((await res.json()).message).to.match(/bitrate/);
+      });
+    }
+
+    it('returns 400 for an ogg bitrate the encoder cannot produce', async () => {
+      const res = await post([loud], { outputFormat: 'ogg', bitrate: '128k' });
+      expect(res.status).to.equal(400);
+      expect((await res.json()).message).to.match(/ogg/);
+    });
+
     it('returns 422 when a segment is not valid audio', async () => {
       const bad = join(workDir, 'bad.wav');
       writeFileSync(bad, 'not audio');
@@ -250,6 +282,30 @@ describe('POST /api/v1/concat', function () {
       expect(res.status).to.equal(200);
       expect(res.headers.get('content-type')).to.equal('audio/flac');
       expect(probe(await save(res, 'out.flac')).sampleRate).to.equal(24000);
+    });
+
+    it('encodes at the requested bitrate', async () => {
+      const bitrateOf = async (fields: Record<string, string>, name: string) =>
+        probeBitrate(await save(await post([loud, quiet], fields), name));
+
+      const low = await bitrateOf({ bitrate: '32k' }, 'b32.mp3');
+      const high = await bitrateOf({ bitrate: '128k' }, 'b128.mp3');
+      expect(low).to.be.closeTo(32000, 6000);
+      expect(high).to.be.closeTo(128000, 20000);
+    });
+
+    it('accepts bitrate without the k suffix and with kbps', async () => {
+      for (const bitrate of ['64', '64kbps', '64K']) {
+        const res = await post([loud], { bitrate });
+        expect(res.status).to.equal(200);
+        await res.arrayBuffer();
+      }
+    });
+
+    it('ignores bitrate for lossless formats', async () => {
+      const res = await post([loud], { outputFormat: 'wav', bitrate: '128k' });
+      expect(res.status).to.equal(200);
+      expect(probe(await save(res, 'lossless.wav')).sampleRate).to.equal(24000);
     });
 
     it('resamples non-24kHz stereo input to 24kHz mono', async () => {
