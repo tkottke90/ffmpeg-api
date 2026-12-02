@@ -156,12 +156,12 @@ export class ConcatController {
     }
   }
 
-  private cleanupPaths(paths: string[]) {
-    return this.fileSystem.removeAll(paths).then((result) => {
-      LoggerService.log('info', 'Removed temporary files', {
-        files: paths,
-        result
-      });
-    });
+  private async cleanupPaths(paths: string[]) {
+    try {
+      await this.fileSystem.removeAll(paths);
+      LoggerService.log('info', 'Removed temporary files', { files: paths });
+    } catch (rmErr) {
+      LoggerService.error(rmErr as unknown as Error);
+    }
   }
 }
