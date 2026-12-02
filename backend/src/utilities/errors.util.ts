@@ -9,8 +9,9 @@ export class HTTPError extends Error {
 }
 
 export class BadRequestError extends HTTPError {
-  constructor(message: string) {
+  constructor(message: string, details?: Record<string, any>) {
     super(message, 400);
+    this.details = details;
   }
 }
 

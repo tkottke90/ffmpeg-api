@@ -19,7 +19,8 @@
     "dotenv": "16.0.1",
     "express": "4.18.1",
     "ffmpeg": "^0.0.4",
-    "multer": "^1.4.5-lts.1"
+    "multer": "^1.4.5-lts.1",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@decorators/di": "2.0.0",
@@ -30,6 +31,7 @@
     "@types/mocha": "^10.0.10",
     "@types/multer": "^1.4.7",
     "@types/node": "18.7.6",
+    "@types/sinon": "22.0.2",
     "@typescript-eslint/eslint-plugin": "5.33.1",
     "@typescript-eslint/parser": "5.33.1",
     "chai": "^4.5.0",
@@ -40,6 +42,7 @@
     "mocha": "^12.0.3",
     "prettier": "^2.7.1",
     "reflect-metadata": "0.1.13",
+    "sinon": "22.1.0",
     "tsx": "^4.23.15",
     "typescript": "4.7.4"
   },

@@ -59,7 +59,7 @@ export class FfmpegService {
 
   /**
    * Concatenates audio segments (in order) into a single file with
-   * `gapSeconds` of silence between segments. Output is always 24kHz mono.
+   * `gapSeconds` of silence between segments. Output is always 24kHz mono. `bitrate` (e.g. `128k`) sets the audio bitrate for lossy outputs.
    * When `normalize` is set, each segment is loudness-normalized before
    * joining (so segments generated with different settings sit at the same
    * level) and a final single-pass loudnorm is applied to the joined result.
@@ -68,13 +68,13 @@ export class FfmpegService {
   async concat(
     inputs: string[],
     outputFile: string,
-    options: { gapSeconds: number; normalize: boolean }
+    options: { gapSeconds: number; normalize: boolean; bitrate?: string }
   ) {
     if (inputs.length === 0) {
       throw new BadRequestError('No Files Provided');
     }
 
-    const { gapSeconds, normalize } = options;
+    const { gapSeconds, normalize, bitrate } = options;
 
     const segments = inputs.map((_, i) => {
       const pad = gapSeconds > 0 && i < inputs.length - 1;
@@ -104,9 +104,10 @@ export class FfmpegService {
       '-ar',
       `${OUTPUT_SAMPLE_RATE}`,
       '-ac',
-      '1',
-      outputFile
+      '1'
     );
+    if (bitrate) args.push('-b:a', bitrate);
+    args.push(outputFile);
 
     await new Promise<void>((res, rej) => {
       execFile('ffmpeg', args, (error, _stdout, stderr) => {
