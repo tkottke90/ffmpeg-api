@@ -178,27 +178,35 @@ describe('POST /api/v1/concat', function () {
       it(`returns 400 for gapSeconds=${gap}`, async () => {
         const res = await post([loud], { gapSeconds: gap });
         expect(res.status).to.equal(400);
-        expect((await res.json()).message).to.match(/gapSeconds/);
+        const body = await res.json();
+        expect(body.message).to.match(/^Validation Failed: 1 value failed/);
+        expect(body.details).to.have.property('gapSeconds');
       });
     }
 
     it('returns 400 for an unsupported outputFormat', async () => {
       const res = await post([loud], { outputFormat: 'exe' });
       expect(res.status).to.equal(400);
-      expect((await res.json()).message).to.match(/outputFormat/);
+      const body = await res.json();
+      expect(body.message).to.match(/^Validation Failed: 1 value failed/);
+      expect(body.details).to.have.property('outputFormat');
     });
 
     it('returns 400 for an invalid normalize value', async () => {
       const res = await post([loud], { normalize: 'maybe' });
       expect(res.status).to.equal(400);
-      expect((await res.json()).message).to.match(/normalize/);
+      const body = await res.json();
+      expect(body.message).to.match(/^Validation Failed: 1 value failed/);
+      expect(body.details).to.have.property('normalize');
     });
 
     for (const bitrate of ['abc', '7k', '321k', '-5k', '12.5k']) {
       it(`returns 400 for bitrate=${bitrate}`, async () => {
         const res = await post([loud], { bitrate });
         expect(res.status).to.equal(400);
-        expect((await res.json()).message).to.match(/bitrate/);
+        const body = await res.json();
+        expect(body.message).to.match(/^Validation Failed: 1 value failed/);
+        expect(body.details).to.have.property('bitrate');
       });
     }
 
@@ -239,6 +247,27 @@ describe('POST /api/v1/concat', function () {
 
       const info = probe(await save(res, 'nogap.wav'));
       expect(info.duration).to.be.closeTo(3.0, 0.05);
+    });
+
+    it('treats an empty gapSeconds like an omitted one (default 0.7s gap)', async () => {
+      const res = await post([loud, quiet], {
+        gapSeconds: '',
+        outputFormat: 'wav',
+        normalize: 'false'
+      });
+      expect(res.status).to.equal(200);
+
+      const info = probe(await save(res, 'emptygap.wav'));
+      // 1 + 0.7 + 2; a coerced '' -> 0 would give 3.0
+      expect(info.duration).to.be.closeTo(3.7, 0.05);
+    });
+
+    it('accepts empty and mixed-case optional fields', async () => {
+      for (const fields of [{ normalize: '' }, { normalize: 'FALSE' }]) {
+        const res = await post([loud], { ...fields, outputFormat: 'wav' });
+        expect(res.status).to.equal(200);
+        await res.arrayBuffer();
+      }
     });
 
     it('uses the configured gap', async () => {

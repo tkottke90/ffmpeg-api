@@ -3,11 +3,11 @@ import express from 'express';
 import { Inject } from '@decorators/di';
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
-import { resolve } from 'path';
 import { API_PREFIX } from './api-prefix';
 import { FfmpegService } from '../services/ffmpeg.service';
 import { UploadAudioSegments } from '../middleware/multer.middleware';
 import { BadRequestError } from '../utilities/errors.util';
+import { formatZodError } from '../utilities/zod.util';
 import { FileSystemService } from '../services/fileSystem.service';
 import { LoggerService } from '../services';
 
@@ -36,13 +36,54 @@ const bitrateSchema = z
     message: `bitrate must be between ${MIN_BITRATE_K}k and ${MAX_BITRATE_K}k`
   })
   .transform((n) => `${n}k`)
-  .optional();
+  .default('60k');
+
+const concatSchema = z
+  .object({
+    // Number('') is 0, so an empty form field is mapped to "omitted" first
+    gapSeconds: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z
+        .number({ coerce: true })
+        .min(0, {
+          message: `gapSeconds must be between 0 and ${MAX_GAP_SECONDS}`
+        })
+        .max(MAX_GAP_SECONDS, {
+          message: `gapSeconds must be between 0 and ${MAX_GAP_SECONDS}`
+        })
+        .default(0.7)
+    ),
+    outputFormat: z
+      .enum(Object.keys(FORMATS) as [string, ...string[]])
+      .default('mp3'),
+    // z.coerce.boolean() treats every non-empty string as true ("false" too),
+    // so form values are mapped explicitly
+    normalize: z.preprocess(
+      (v) => {
+        if (typeof v !== 'string') return v;
+        const s = v.trim().toLowerCase();
+        if (s === '') return undefined;
+        if (s === 'true') return true;
+        if (s === 'false') return false;
+        return v;
+      },
+      z
+        .boolean({
+          invalid_type_error: 'normalize must be true or false',
+          required_error: 'normalize is required'
+        })
+        .default(true)
+    ),
+    bitrate: bitrateSchema
+  })
+  .passthrough();
 
 function parseBitrate(value: unknown, format: string) {
   // Empty field behaves like an omitted one
   const result = bitrateSchema.safeParse(value === '' ? undefined : value);
   if (!result.success) {
-    throw new BadRequestError(result.error.issues[0].message);
+    const { message, fields } = formatZodError(result.error, 'bitrate');
+    throw new BadRequestError(message, fields);
   }
 
   // Lossless formats have no bitrate to set, so the field is ignored
@@ -55,25 +96,6 @@ function parseBitrate(value: unknown, format: string) {
     );
   }
   return result.data;
-}
-
-function parseGap(value: unknown) {
-  if (value === undefined || value === '') return 0.7;
-  const gap = Number(value);
-  if (!Number.isFinite(gap) || gap < 0 || gap > MAX_GAP_SECONDS) {
-    throw new BadRequestError(
-      `gapSeconds must be a number between 0 and ${MAX_GAP_SECONDS}`
-    );
-  }
-  return gap;
-}
-
-function parseBoolean(value: unknown, name: string) {
-  if (value === undefined || value === '') return true;
-  const v = String(value).toLowerCase();
-  if (v === 'true') return true;
-  if (v === 'false') return false;
-  throw new BadRequestError(`${name} must be 'true' or 'false'`);
 }
 
 @Controller(`${API_PREFIX}/concat`)
@@ -96,18 +118,6 @@ export class ConcatController {
     const cleanup = [...files.map((f) => f.path)];
     let output = '';
 
-    const removeAll = async () => {
-      await Promise.all(
-        cleanup.map((path) =>
-          this.fileSystem.removeFile(path).catch((err) => {
-            // The output file doesn't exist if ffmpeg failed before writing it
-            if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
-            LoggerService.error(err as unknown as Error);
-          })
-        )
-      );
-    };
-
     try {
       if (files.length === 0) {
         throw new BadRequestError(
@@ -115,37 +125,43 @@ export class ConcatController {
         );
       }
 
-      const gapSeconds = parseGap(req.body?.gapSeconds);
-      const normalize = parseBoolean(req.body?.normalize, 'normalize');
-      const format = String(req.body?.outputFormat || 'mp3').toLowerCase();
-
-      if (!FORMATS[format]) {
-        throw new BadRequestError(
-          `Unsupported outputFormat '${format}'. Supported: ${Object.keys(
-            FORMATS
-          ).join(', ')}`
-        );
+      const parsedBody = concatSchema.safeParse(req.body);
+      if (!parsedBody.success) {
+        const { message, fields } = formatZodError(parsedBody.error);
+        throw new BadRequestError(message, fields);
       }
 
-      const bitrate = parseBitrate(req.body?.bitrate, format);
-
-      output = resolve('uploads', `${randomUUID()}.${format}`);
+      const format = parsedBody.data.outputFormat;
+      output = this.fileSystem.resolveUpload(`${randomUUID()}.${format}`);
       cleanup.push(output);
 
       await this.ffmpeg.concat(
         files.map((f) => f.path),
         output,
-        { gapSeconds, normalize, bitrate }
+        {
+          gapSeconds: parsedBody.data.gapSeconds,
+          normalize: parsedBody.data.normalize,
+          bitrate: parseBitrate(req.body?.bitrate, format)
+        }
       );
 
       res.type(FORMATS[format]);
       res.sendFile(output, (err) => {
         if (err) next(err);
-        void removeAll();
+        void this.cleanupPaths(cleanup);
       });
     } catch (error) {
-      await removeAll();
+      await this.cleanupPaths(cleanup);
       next(error);
     }
+  }
+
+  private cleanupPaths(paths: string[]) {
+    return this.fileSystem.removeAll(paths).then((result) => {
+      LoggerService.log('info', 'Removed temporary files', {
+        files: paths,
+        result
+      });
+    });
   }
 }
