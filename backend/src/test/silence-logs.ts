@@ -8,7 +8,9 @@ const original = console.log;
 export const mochaHooks = {
   beforeAll() {
     if (!process.env.TEST_LOGS) {
-      console.log = () => {};
+      console.log = () => {
+        // intentionally silent
+      };
     }
   },
   afterAll() {
